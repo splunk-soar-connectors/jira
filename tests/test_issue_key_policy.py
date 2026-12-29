@@ -16,7 +16,6 @@ import re
 import unittest
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[1]
 CONNECTOR = ROOT / "jira_connector.py"
 VALIDATED_HANDLERS = {
