@@ -51,7 +51,11 @@ class IssueKeyPolicyTests(unittest.TestCase):
                 self.assertIn("_is_valid_issue_key", source)
 
     def test_validator_accepts_only_issue_keys_and_numeric_ids(self):
-        validator = next(node for node in ast.walk(self.tree) if isinstance(node, ast.FunctionDef) and node.name == "_is_valid_issue_key")
+        validator = next(
+            node
+            for node in ast.walk(self.tree)
+            if isinstance(node, ast.FunctionDef) and node.name == "_is_valid_issue_key"
+        )
         module = ast.fix_missing_locations(ast.Module(body=[validator], type_ignores=[]))
         namespace = {"re": re}
         exec(compile(module, str(CONNECTOR), "exec"), namespace)

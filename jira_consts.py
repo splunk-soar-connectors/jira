@@ -73,18 +73,24 @@ JIRA_SEARCH_USERS_ERROR = (
     "Please provide either 'display_name' or 'username' action parameter. "
     "For JIRA on-prem, use 'username' action parameter, and, for JIRA cloud, use 'display_name' action parameter"
 )
-JIRA_CUSTOM_FIELD_FORMAT_ERROR = "Could not load JSON formatted list from the custom_fields asset configuration parameter. {0}"
+JIRA_CUSTOM_FIELD_FORMAT_ERROR = (
+    "Could not load JSON formatted list from the custom_fields asset configuration parameter. {0}"
+)
 JIRA_CUSTOM_FIELD_NON_EMPTY_ERROR = "Please provide 'custom_fields' asset configuration parameter as a non-empty JSON formatted list"
 JIRA_ASSIGNEE_ERROR = (
     "Please provide either 'assignee' or 'assignee_account_id' action parameter. "
     "For JIRA on-prem, use 'assignee' action parameter, and, for JIRA cloud, use 'assignee_account_id' action parameter"
 )
 JIRA_INVALID_LIMIT = "Please provide non-zero positive integer in limit"
-JIRA_ERROR_STATE_FILE_CORRUPT_ERROR = "Error occurred while loading the state file due to its unexpected format.\
+JIRA_ERROR_STATE_FILE_CORRUPT_ERROR = (
+    "Error occurred while loading the state file due to its unexpected format.\
      Resetting the state file with the default format. Please try again."
+)
 JIRA_ERROR_FETCH_CUSTOM_FIELDS = "Error occurred while fetching the custom fields metadata"
 JIRA_ERROR_API_INITIALIZATION = "API Initialization failed"
-JIRA_ERROR_API_TIMEOUT = "Timed out waiting for API to initialize. Please verify the asset configuration parameters"
+JIRA_ERROR_API_TIMEOUT = (
+    "Timed out waiting for API to initialize. Please verify the asset configuration parameters"
+)
 JIRA_ERROR_CONNECTIVITY_TEST = "Connectivity test failed"
 JIRA_ERROR_PROJECTS_INFO = "Error getting projects info"
 JIRA_ERROR_SERVER_INFO = "Error getting server info"
@@ -102,9 +108,13 @@ JIRA_ERROR_ATTACH_FAILED = "Adding attachment failed. {0}"
 JIRA_ERROR_LIST_TICKETS_FAILED = "Failed to get ticket listing"
 JIRA_ERROR_GET_TICKET = "Failed to get ticket info"
 JIRA_ERROR_FIELDS_JSON_PARSE = "Unable to parse the '{field_name}' parameter into a dictionary"
-JIRA_ERROR_ISSUE_VALID_TRANSITIONS = "Input status does not seem to be a valid status that can be set for this issue"
+JIRA_ERROR_ISSUE_VALID_TRANSITIONS = (
+    "Input status does not seem to be a valid status that can be set for this issue"
+)
 JIRA_ERROR_ISSUE_VALID_RESOLUTION = "Input resolution does not seem to be valid"
-JIRA_ERROR_UPDATE_NO_PARAM = "Either the Vault ID or the JSON field must be filled out to perform this action"
+JIRA_ERROR_UPDATE_NO_PARAM = (
+    "Either the Vault ID or the JSON field must be filled out to perform this action"
+)
 JIRA_ERROR_UPDATE_FAILED = "Unable to update the ticket with the given JSON"
 JIRA_ERROR_COMMENT_SET_STATUS_FAILED = (
     "Comment could not be added successfully due to either permissions or configuration issue "
@@ -119,8 +129,12 @@ JIRA_ERROR_INPUT_FIELDS_NOT_THE_ONLY_ONE = (
 )
 JIRA_ERROR_FAILED = "Some tickets had issues during ingestion, see logs for the details"
 JIRA_ERROR_NEGATIVE_INPUT = "'start_index' cannot be a negative value"
-JIRA_LIMIT_VALIDATION_ALLOW_ZERO_MESSAGE = "Please provide zero or positive integer value in the {parameter} parameter"
-JIRA_LIMIT_VALIDATION_MESSAGE = "Please provide a valid non-zero positive integer value in the {parameter} parameter"
+JIRA_LIMIT_VALIDATION_ALLOW_ZERO_MESSAGE = (
+    "Please provide zero or positive integer value in the {parameter} parameter"
+)
+JIRA_LIMIT_VALIDATION_MESSAGE = (
+    "Please provide a valid non-zero positive integer value in the {parameter} parameter"
+)
 
 JIRA_CREATED_TICKET = "Created ticket"
 JIRA_USING_BASE_URL = "Using URL: {base_url}"
@@ -132,7 +146,9 @@ DEFAULT_START_INDEX = 0
 JIRA_START_TIMEOUT = 30
 JIRA_DEFAULT_TIMEOUT = 60
 JIRA_TIME_FORMAT = "%Y/%m/%d %H:%M"
-ERROR_MESSAGE_UNAVAILABLE = "Error message unavailable. Please check the asset configuration and|or action parameters"
+ERROR_MESSAGE_UNAVAILABLE = (
+    "Error message unavailable. Please check the asset configuration and|or action parameters"
+)
 JIRA_ERROR_INVALID_FILE_PATH = "The file path is invalid"
 
 # Define field mapping for efficient extraction
