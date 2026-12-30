@@ -34,7 +34,7 @@ from phantom.vault import Vault
 from phantom_common import paths
 
 from jira.client import JIRA
-from jira_consts import *
+import jira_consts as consts
 
 
 def timeout_handler(signum, frame):
@@ -73,9 +73,9 @@ class JiraConnector(phantom.BaseConnector):
         config = self.get_config()
 
         # Base URL
-        self._base_url = config[JIRA_JSON_DEVICE_URL]
+        self._base_url = config[consts.JIRA_JSON_DEVICE_URL]
         self._host = self._base_url[self._base_url.find("//") + 2 :]
-        self._timezone = config.get(JIRA_JSON_TIMEZONE, JIRA_JSON_DEFAULT_TIMEZONE)
+        self._timezone = config.get(consts.JIRA_JSON_TIMEZONE, consts.JIRA_JSON_DEFAULT_TIMEZONE)
 
         self._verify_cert = config.get(phantom.APP_JSON_VERIFY, True)
         self._username = config.get(phantom.APP_JSON_USERNAME)
@@ -87,7 +87,7 @@ class JiraConnector(phantom.BaseConnector):
         )
 
         self._custom_fields_list = None
-        self._custom_fields = config.get(JIRA_JSON_CUSTOM_FIELDS)
+        self._custom_fields = config.get(consts.JIRA_JSON_CUSTOM_FIELDS)
 
         # Log and validate URL format for service accounts
         if self._use_service_account:
@@ -105,11 +105,13 @@ class JiraConnector(phantom.BaseConnector):
             try:
                 self._custom_fields_list = json.loads(self._custom_fields)
                 if not isinstance(self._custom_fields_list, list):
-                    return self.set_status(phantom.APP_ERROR, JIRA_CUSTOM_FIELD_NON_EMPTY_ERROR)
+                    return self.set_status(
+                        phantom.APP_ERROR, consts.JIRA_CUSTOM_FIELD_NON_EMPTY_ERROR
+                    )
             except Exception as e:
                 error_text = self._get_error_message_from_exception(e)
                 return self.set_status(
-                    phantom.APP_ERROR, JIRA_CUSTOM_FIELD_FORMAT_ERROR.format(error_text)
+                    phantom.APP_ERROR, consts.JIRA_CUSTOM_FIELD_FORMAT_ERROR.format(error_text)
                 )
 
         return phantom.APP_SUCCESS
@@ -280,7 +282,7 @@ class JiraConnector(phantom.BaseConnector):
                     params=params,
                     headers=headers,
                     data=data,
-                    timeout=JIRA_DEFAULT_TIMEOUT,
+                    timeout=consts.JIRA_DEFAULT_TIMEOUT,
                     verify=self._verify_cert,
                 )
             else:
@@ -291,7 +293,7 @@ class JiraConnector(phantom.BaseConnector):
                     params=params,
                     headers=headers,
                     data=data,
-                    timeout=JIRA_DEFAULT_TIMEOUT,
+                    timeout=consts.JIRA_DEFAULT_TIMEOUT,
                     verify=self._verify_cert,
                 )
         except Exception as e:
@@ -322,7 +324,7 @@ class JiraConnector(phantom.BaseConnector):
         """
 
         error_code = None
-        error_message = ERROR_MESSAGE_UNAVAILABLE
+        error_message = consts.ERROR_MESSAGE_UNAVAILABLE
 
         try:
             if hasattr(e, "args"):
@@ -391,9 +393,9 @@ class JiraConnector(phantom.BaseConnector):
         try:
             response_content: dict = jira_exc.response.json()
             jira_error_messages: list[str] = response_content.get(
-                JIRA_RESPONSE_ERROR_MESSAGES_KEY, []
+                consts.JIRA_RESPONSE_ERROR_MESSAGES_KEY, []
             )
-            jira_errors: dict[str, str] = response_content.get(JIRA_RESPONSE_ERRORS_KEY, {})
+            jira_errors: dict[str, str] = response_content.get(consts.JIRA_RESPONSE_ERRORS_KEY, {})
             all_jira_error_messages: list[str] = jira_error_messages + [
                 f"{field_name}: {error_details}"
                 for field_name, error_details in jira_errors.items()
@@ -417,7 +419,7 @@ class JiraConnector(phantom.BaseConnector):
         options = {"server": self._base_url, "verify": self._verify_cert}
 
         signal.signal(signal.SIGALRM, timeout_handler)
-        signal.alarm(JIRA_START_TIMEOUT)
+        signal.alarm(consts.JIRA_START_TIMEOUT)
 
         # Determine validation setting
         # Service accounts don't support /rest/auth/1/session, so skip validation
@@ -439,9 +441,9 @@ class JiraConnector(phantom.BaseConnector):
                     options=options, token_auth=self._password, validate=should_validate
                 )
         except Timeout:
-            return action_result.set_status(phantom.APP_ERROR, JIRA_ERROR_API_TIMEOUT)
+            return action_result.set_status(phantom.APP_ERROR, consts.JIRA_ERROR_API_TIMEOUT)
         except Exception as e:
-            return self._set_jira_error(action_result, JIRA_ERROR_API_INITIALIZATION, e)
+            return self._set_jira_error(action_result, consts.JIRA_ERROR_API_INITIALIZATION, e)
         finally:
             signal.alarm(0)
 
@@ -450,31 +452,31 @@ class JiraConnector(phantom.BaseConnector):
     def _test_connectivity(self, param):
         action_result = self.add_action_result(phantom.ActionResult(dict(param)))
         # Progress
-        self.save_progress(JIRA_USING_BASE_URL.format(base_url=self._base_url))
+        self.save_progress(consts.JIRA_USING_BASE_URL.format(base_url=self._base_url))
 
         # Connectivity
         self.save_progress(phantom.APP_PROG_CONNECTING_TO_ELLIPSES, self._host)
 
         # Create the jira object
         if phantom.is_fail(self._create_jira_object(action_result)):
-            self.save_progress(JIRA_ERROR_CONNECTIVITY_TEST)
+            self.save_progress(consts.JIRA_ERROR_CONNECTIVITY_TEST)
             return action_result.get_status()
 
         try:
             self._jira.myself()
         except Exception as e:
-            self._set_jira_error(action_result, JIRA_ERROR_SERVER_INFO, e)
-            self.save_progress(JIRA_ERROR_CONNECTIVITY_TEST)
+            self._set_jira_error(action_result, consts.JIRA_ERROR_SERVER_INFO, e)
+            self.save_progress(consts.JIRA_ERROR_CONNECTIVITY_TEST)
             return action_result.get_status()
 
-        self.save_progress(JIRA_SUCCESS_CONNECTIVITY_TEST)
-        return action_result.set_status(phantom.APP_SUCCESS, JIRA_SUCCESS_CONNECTIVITY_TEST)
+        self.save_progress(consts.JIRA_SUCCESS_CONNECTIVITY_TEST)
+        return action_result.set_status(phantom.APP_SUCCESS, consts.JIRA_SUCCESS_CONNECTIVITY_TEST)
 
     def _list_projects(self, param):
         action_result = self.add_action_result(phantom.ActionResult(dict(param)))
 
         # Progress
-        self.save_progress(JIRA_USING_BASE_URL, base_url=self._base_url)
+        self.save_progress(consts.JIRA_USING_BASE_URL, base_url=self._base_url)
 
         # Connectivity
         self.save_progress(phantom.APP_PROG_CONNECTING_TO_ELLIPSES, self._host)
@@ -489,9 +491,9 @@ class JiraConnector(phantom.BaseConnector):
         try:
             projects = self._jira.projects()
         except Exception as e:
-            return self._set_jira_error(action_result, JIRA_ERROR_PROJECTS_INFO, e)
+            return self._set_jira_error(action_result, consts.JIRA_ERROR_PROJECTS_INFO, e)
 
-        action_result.set_summary({JIRA_TOTAL_PROJECTS: 0})
+        action_result.set_summary({consts.JIRA_TOTAL_PROJECTS: 0})
 
         if not projects:
             return action_result.set_status(phantom.APP_SUCCESS)
@@ -499,13 +501,13 @@ class JiraConnector(phantom.BaseConnector):
         for project in projects:
             data = action_result.add_data({})
             if hasattr(project, "key"):
-                data[JIRA_JSON_PROJECT_KEY] = project.key
+                data[consts.JIRA_JSON_PROJECT_KEY] = project.key
             if hasattr(project, "id"):
-                data[JIRA_JSON_PROJECT_ID] = project.id
+                data[consts.JIRA_JSON_PROJECT_ID] = project.id
             if hasattr(project, "name"):
-                data[JIRA_JSON_PROJECT_NAME] = project.name
+                data[consts.JIRA_JSON_PROJECT_NAME] = project.name
 
-        action_result.set_summary({JIRA_TOTAL_PROJECTS: len(projects)})
+        action_result.set_summary({consts.JIRA_TOTAL_PROJECTS: len(projects)})
 
         return action_result.set_status(phantom.APP_SUCCESS)
 
@@ -577,7 +579,9 @@ class JiraConnector(phantom.BaseConnector):
 
         return phantom.APP_SUCCESS, input_fields
 
-    def _get_update_fields(self, param, issue_id, action_result, key=JIRA_JSON_UPDATE_FIELDS):
+    def _get_update_fields(
+        self, param, issue_id, action_result, key=consts.JIRA_JSON_UPDATE_FIELDS
+    ):
         update_fields = param.get(key, "")
 
         # update_fields is an optional field
@@ -589,8 +593,8 @@ class JiraConnector(phantom.BaseConnector):
             update_fields = json.loads(update_fields)
         except Exception as e:
             error_message = self._get_error_message_from_exception(e)
-            error_fields_json_parse = JIRA_ERROR_FIELDS_JSON_PARSE.format(
-                field_name=JIRA_JSON_UPDATE_FIELDS
+            error_fields_json_parse = consts.JIRA_ERROR_FIELDS_JSON_PARSE.format(
+                field_name=consts.JIRA_JSON_UPDATE_FIELDS
             )
             error_text = f"{error_fields_json_parse} {error_message}"
 
@@ -670,7 +674,7 @@ class JiraConnector(phantom.BaseConnector):
     def _set_ticket_status(self, param):
         action_result = self.add_action_result(phantom.ActionResult(dict(param)))
         # Progress
-        self.save_progress(JIRA_USING_BASE_URL, base_url=self._base_url)
+        self.save_progress(consts.JIRA_USING_BASE_URL, base_url=self._base_url)
 
         # Connectivity
         self.save_progress(phantom.APP_PROG_CONNECTING_TO_ELLIPSES, self._host)
@@ -681,14 +685,14 @@ class JiraConnector(phantom.BaseConnector):
 
         kwargs = {}
 
-        issue_id = param[JIRA_JSON_ID]
+        issue_id = param[consts.JIRA_JSON_ID]
         if not self._is_valid_issue_key(issue_id):
             return action_result.set_status(
                 phantom.APP_ERROR, "Please provide a valid Jira issue key or numeric issue ID"
             )
 
-        param_update_fields = param.get(JIRA_JSON_UPDATE_FIELDS, "")
-        time_spent = param.get(JIRA_JSON_TIMESPENT, "")
+        param_update_fields = param.get(consts.JIRA_JSON_UPDATE_FIELDS, "")
+        time_spent = param.get(consts.JIRA_JSON_TIMESPENT, "")
 
         try:
             issue = self._jira.issue(issue_id)
@@ -711,7 +715,7 @@ class JiraConnector(phantom.BaseConnector):
                 action_result_message = action_result.get_message()
                 error_message = action_result_message if action_result_message else ""
 
-                if JIRA_ERROR_FETCH_CUSTOM_FIELDS not in error_message:
+                if consts.JIRA_ERROR_FETCH_CUSTOM_FIELDS not in error_message:
                     return action_result.get_status()
 
             if update_fields:
@@ -725,7 +729,7 @@ class JiraConnector(phantom.BaseConnector):
 
         kwargs.update({"issue": issue_id})
 
-        status_to_set = param[JIRA_JSON_STATUS]
+        status_to_set = param[consts.JIRA_JSON_STATUS]
 
         # get the status' that can be set
         transitions = self._jira.transitions(issue_id)
@@ -739,7 +743,7 @@ class JiraConnector(phantom.BaseConnector):
             )
 
         if not transition_info:
-            message = JIRA_ERROR_ISSUE_VALID_TRANSITIONS
+            message = consts.JIRA_ERROR_ISSUE_VALID_TRANSITIONS
             valid_transitions = self._get_list_string(transitions)
             if valid_transitions:
                 valid_transitions = ", ".join(valid_transitions)
@@ -756,7 +760,7 @@ class JiraConnector(phantom.BaseConnector):
 
         kwargs.update({"transition": transition_id})
 
-        resolution_to_set = param.get(JIRA_JSON_RESOLUTION, "")
+        resolution_to_set = param.get(consts.JIRA_JSON_RESOLUTION, "")
 
         if resolution_to_set:
             # get the list of resolutions that we can set to
@@ -771,7 +775,7 @@ class JiraConnector(phantom.BaseConnector):
                 )
 
             if not resolution_info:
-                message = JIRA_ERROR_ISSUE_VALID_RESOLUTION
+                message = consts.JIRA_ERROR_ISSUE_VALID_RESOLUTION
                 valid_resolutions = self._get_list_string(resolutions)
                 if valid_resolutions:
                     valid_resolutions = ", ".join(valid_resolutions)
@@ -802,7 +806,7 @@ class JiraConnector(phantom.BaseConnector):
                 message += ". The combination of status and resolution could be invalid"
             return self._set_jira_error(action_result, message, e)
 
-        comment = param.get(JIRA_JSON_COMMENT, "")
+        comment = param.get(consts.JIRA_JSON_COMMENT, "")
 
         # to add comment to the issue if present
         comment_failure_message = ""
@@ -815,7 +819,7 @@ class JiraConnector(phantom.BaseConnector):
                 self.debug_print(
                     f"Error occurred while adding the comment. Error message: {action_result.get_message()}"
                 )
-                comment_failure_message = JIRA_ERROR_COMMENT_SET_STATUS_FAILED
+                comment_failure_message = consts.JIRA_ERROR_COMMENT_SET_STATUS_FAILED
 
         self.save_progress("Re-querying the ticket")
         ret_val = self._set_issue_data(issue_id, action_result)
@@ -824,7 +828,7 @@ class JiraConnector(phantom.BaseConnector):
             action_result_message = action_result.get_message()
             error_message = action_result_message if action_result_message else ""
 
-            if JIRA_ERROR_FETCH_CUSTOM_FIELDS not in error_message:
+            if consts.JIRA_ERROR_FETCH_CUSTOM_FIELDS not in error_message:
                 return action_result.get_status()
 
         return action_result.set_status(
@@ -859,7 +863,7 @@ class JiraConnector(phantom.BaseConnector):
         action_result = self.add_action_result(phantom.ActionResult(dict(param)))
 
         # Progress
-        self.save_progress(JIRA_USING_BASE_URL, base_url=self._base_url)
+        self.save_progress(consts.JIRA_USING_BASE_URL, base_url=self._base_url)
 
         # Connectivity
         self.save_progress(phantom.APP_PROG_CONNECTING_TO_ELLIPSES, self._host)
@@ -868,17 +872,17 @@ class JiraConnector(phantom.BaseConnector):
         if phantom.is_fail(self._create_jira_object(action_result)):
             return action_result.get_status()
 
-        issue_id = param[JIRA_JSON_ID]
+        issue_id = param[consts.JIRA_JSON_ID]
         if not self._is_valid_issue_key(issue_id):
             return action_result.set_status(
                 phantom.APP_ERROR, "Please provide a valid Jira issue key or numeric issue ID"
             )
 
-        attachment = param.get(JIRA_JSON_ATTACHMENT, "")
-        param_update_fields = param.get(JIRA_JSON_UPDATE_FIELDS, "")
+        attachment = param.get(consts.JIRA_JSON_ATTACHMENT, "")
+        param_update_fields = param.get(consts.JIRA_JSON_UPDATE_FIELDS, "")
 
         if (not attachment) and (not param_update_fields):
-            return action_result.set_status(phantom.APP_ERROR, JIRA_ERROR_UPDATE_NO_PARAM)
+            return action_result.set_status(phantom.APP_ERROR, consts.JIRA_ERROR_UPDATE_NO_PARAM)
 
         try:
             issue = self._jira.issue(issue_id)
@@ -902,7 +906,7 @@ class JiraConnector(phantom.BaseConnector):
                 if not error_message:
                     error_message = ""
 
-                if JIRA_ERROR_FETCH_CUSTOM_FIELDS not in error_message:
+                if consts.JIRA_ERROR_FETCH_CUSTOM_FIELDS not in error_message:
                     return action_result.get_status()
 
             if update_fields:
@@ -934,7 +938,7 @@ class JiraConnector(phantom.BaseConnector):
             error_message = ""
 
         if (
-            (not ret_val and JIRA_ERROR_FETCH_CUSTOM_FIELDS not in error_message)
+            (not ret_val and consts.JIRA_ERROR_FETCH_CUSTOM_FIELDS not in error_message)
             or not attach_result
             or not update_result
         ):
@@ -953,12 +957,12 @@ class JiraConnector(phantom.BaseConnector):
                 phantom.APP_ERROR, f"{error_message} Error message: {action_result.get_message()}"
             )
 
-        return action_result.set_status(phantom.APP_SUCCESS, JIRA_SUCCESS_TICKET_UPDATED)
+        return action_result.set_status(phantom.APP_SUCCESS, consts.JIRA_SUCCESS_TICKET_UPDATED)
 
     def _delete_ticket(self, param):
         action_result = self.add_action_result(phantom.ActionResult(dict(param)))
         # Progress
-        self.save_progress(JIRA_USING_BASE_URL, base_url=self._base_url)
+        self.save_progress(consts.JIRA_USING_BASE_URL, base_url=self._base_url)
 
         # Connectivity
         self.save_progress(phantom.APP_PROG_CONNECTING_TO_ELLIPSES, self._host)
@@ -967,7 +971,7 @@ class JiraConnector(phantom.BaseConnector):
         if phantom.is_fail(self._create_jira_object(action_result)):
             return action_result.get_status()
 
-        issue_id = param[JIRA_JSON_ID]
+        issue_id = param[consts.JIRA_JSON_ID]
         if not self._is_valid_issue_key(issue_id):
             return action_result.set_status(
                 phantom.APP_ERROR, "Please provide a valid Jira issue key or numeric issue ID"
@@ -992,13 +996,13 @@ class JiraConnector(phantom.BaseConnector):
         except Exception as e:
             return self._set_jira_error(action_result, "Unable to delete the ticket", e)
 
-        return action_result.set_status(phantom.APP_SUCCESS, JIRA_SUCCESS_TICKET_DELETED)
+        return action_result.set_status(phantom.APP_SUCCESS, consts.JIRA_SUCCESS_TICKET_DELETED)
 
     def _create_ticket(self, param):
         action_result = self.add_action_result(phantom.ActionResult(dict(param)))
 
         # Progress
-        self.save_progress(JIRA_USING_BASE_URL, base_url=self._base_url)
+        self.save_progress(consts.JIRA_USING_BASE_URL, base_url=self._base_url)
 
         # Connectivity
         self.save_progress(phantom.APP_PROG_CONNECTING_TO_ELLIPSES, self._host)
@@ -1008,21 +1012,21 @@ class JiraConnector(phantom.BaseConnector):
             return action_result.get_status()
 
         # get all the params for the issue
-        project_key = param[JIRA_JSON_PROJECT_KEY]
-        summary = param[JIRA_JSON_SUMMARY]
-        issue_type = param[JIRA_JSON_ISSUE_TYPE]
+        project_key = param[consts.JIRA_JSON_PROJECT_KEY]
+        summary = param[consts.JIRA_JSON_SUMMARY]
+        issue_type = param[consts.JIRA_JSON_ISSUE_TYPE]
 
-        description = param.get(JIRA_JSON_DESCRIPTION, "")
-        priority = param.get(JIRA_JSON_ISSUE_PRIORITY, "")
-        attachment = param.get(JIRA_JSON_ATTACHMENT, "")
+        description = param.get(consts.JIRA_JSON_DESCRIPTION, "")
+        priority = param.get(consts.JIRA_JSON_ISSUE_PRIORITY, "")
+        attachment = param.get(consts.JIRA_JSON_ATTACHMENT, "")
 
-        assignee_username = param.get(JIRA_JSON_ISSUE_ASSIGNEE)
+        assignee_username = param.get(consts.JIRA_JSON_ISSUE_ASSIGNEE)
 
-        assignee_account_id = param.get(JIRA_JSON_ISSUE_ASSIGNEE_ACCOUNT_ID)
+        assignee_account_id = param.get(consts.JIRA_JSON_ISSUE_ASSIGNEE_ACCOUNT_ID)
         if assignee_username and assignee_account_id:
-            return action_result.set_status(phantom.APP_ERROR, JIRA_ASSIGNEE_ERROR)
+            return action_result.set_status(phantom.APP_ERROR, consts.JIRA_ASSIGNEE_ERROR)
 
-        param_fields = param.get(JIRA_JSON_FIELDS)
+        param_fields = param.get(consts.JIRA_JSON_FIELDS)
         fields = {}
 
         if param_fields:
@@ -1030,8 +1034,8 @@ class JiraConnector(phantom.BaseConnector):
                 fields = json.loads(param_fields)
             except Exception as e:
                 error_message = self._get_error_message_from_exception(e)
-                error_fields_json_parse = JIRA_ERROR_FIELDS_JSON_PARSE.format(
-                    field_name=JIRA_JSON_FIELDS
+                error_fields_json_parse = consts.JIRA_ERROR_FIELDS_JSON_PARSE.format(
+                    field_name=consts.JIRA_JSON_FIELDS
                 )
                 error_text = f"{error_fields_json_parse} {error_message}"
 
@@ -1042,7 +1046,7 @@ class JiraConnector(phantom.BaseConnector):
             if "fields" in fields:
                 if len(list(fields.keys())) > 1:
                     return action_result.set_status(
-                        phantom.APP_ERROR, JIRA_ERROR_INPUT_FIELDS_NOT_THE_ONLY_ONE
+                        phantom.APP_ERROR, consts.JIRA_ERROR_INPUT_FIELDS_NOT_THE_ONLY_ONE
                     )
                 fields = fields["fields"]
 
@@ -1071,13 +1075,15 @@ class JiraConnector(phantom.BaseConnector):
             new_issue = self._jira.create_issue(fields=fields)
         except KeyError as ke:
             error_message = self._get_error_message_from_exception(ke)
-            error_text = f"{JIRA_ERROR_CREATE_TICKET_FAILED}. Missing required key. {error_message}"
+            error_text = (
+                f"{consts.JIRA_ERROR_CREATE_TICKET_FAILED}. Missing required key. {error_message}"
+            )
 
             return action_result.set_status(phantom.APP_ERROR, error_text)
         except Exception as e:
-            return self._set_jira_error(action_result, JIRA_ERROR_CREATE_TICKET_FAILED, e)
+            return self._set_jira_error(action_result, consts.JIRA_ERROR_CREATE_TICKET_FAILED, e)
 
-        self.debug_print(JIRA_CREATED_TICKET)
+        self.debug_print(consts.JIRA_CREATED_TICKET)
 
         self.debug_print("Adding the attachment")
         attachment_status = self._add_attachment(new_issue, attachment)
@@ -1093,7 +1099,7 @@ class JiraConnector(phantom.BaseConnector):
                     self.debug_print("Exception for assignee")
 
                     error_text = self._get_error_message_from_exception(e)
-                    assignee_status = JIRA_ERROR_TICKET_ASSIGNMENT_FAILED.format(
+                    assignee_status = consts.JIRA_ERROR_TICKET_ASSIGNMENT_FAILED.format(
                         assignee_username, error_text
                     )
             else:
@@ -1106,12 +1112,12 @@ class JiraConnector(phantom.BaseConnector):
                     )
                 except Exception as e:
                     error_text = self._get_error_message_from_exception(e)
-                    assignee_status = JIRA_ERROR_TICKET_ASSIGNMENT_FAILED.format(
+                    assignee_status = consts.JIRA_ERROR_TICKET_ASSIGNMENT_FAILED.format(
                         assignee_account_id, error_text
                     )
 
                 if phantom.is_fail(ret_val):
-                    assignee_status = JIRA_ERROR_TICKET_ASSIGNMENT_FAILED.format(
+                    assignee_status = consts.JIRA_ERROR_TICKET_ASSIGNMENT_FAILED.format(
                         assignee_account_id, action_result.get_message()
                     )
 
@@ -1124,7 +1130,9 @@ class JiraConnector(phantom.BaseConnector):
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
-        status_message = JIRA_SUCCESS_TICKET_CREATED.format(id=new_issue.id, key=new_issue.key)
+        status_message = consts.JIRA_SUCCESS_TICKET_CREATED.format(
+            id=new_issue.id, key=new_issue.key
+        )
 
         result_data = action_result.get_data()[0]
 
@@ -1143,7 +1151,7 @@ class JiraConnector(phantom.BaseConnector):
         action_result = self.add_action_result(phantom.ActionResult(dict(param)))
 
         # Progress
-        self.save_progress(JIRA_USING_BASE_URL, base_url=self._base_url)
+        self.save_progress(consts.JIRA_USING_BASE_URL, base_url=self._base_url)
 
         # Connectivity
         self.save_progress(phantom.APP_PROG_CONNECTING_TO_ELLIPSES, self._host)
@@ -1153,26 +1161,26 @@ class JiraConnector(phantom.BaseConnector):
             return action_result.get_status()
 
         # get all the params for the search issue
-        project_key = param.get(JIRA_JSON_PROJECT_KEY)
+        project_key = param.get(consts.JIRA_JSON_PROJECT_KEY)
 
         query = f"project={project_key}" if project_key else ""
-        action_query = param.get(JIRA_JSON_QUERY, "")
+        action_query = param.get(consts.JIRA_JSON_QUERY, "")
 
         if not project_key and not action_query:
             error_text = (
-                JIRA_ERROR_LIST_TICKETS_FAILED
+                consts.JIRA_ERROR_LIST_TICKETS_FAILED
                 + ". Please provide either project_key or query. Both fields cannot be empty"
             )
             return action_result.set_status(phantom.APP_ERROR, error_text)
 
-        start_index = param.get(JIRA_JSON_START_INDEX, DEFAULT_START_INDEX)
+        start_index = param.get(consts.JIRA_JSON_START_INDEX, consts.DEFAULT_START_INDEX)
         start_index = self._validate_integers(
             action_result, start_index, "start_index action", allow_zero=True
         )
         if start_index is None:
             return action_result.get_status()
 
-        limit = param.get(JIRA_JSON_MAX_RESULTS, DEFAULT_MAX_VALUE)
+        limit = param.get(consts.JIRA_JSON_MAX_RESULTS, consts.DEFAULT_MAX_VALUE)
         limit = self._validate_integers(action_result, limit, "max_results action")
 
         if limit is None:
@@ -1207,7 +1215,7 @@ class JiraConnector(phantom.BaseConnector):
             action_result.update_data(data)
 
         summary = action_result.update_summary({})
-        summary[JIRA_TOTAL_ISSUES] = action_result.get_data_size()
+        summary[consts.JIRA_TOTAL_ISSUES] = action_result.get_data_size()
 
         return action_result.set_status(phantom.APP_SUCCESS)
 
@@ -1217,7 +1225,9 @@ class JiraConnector(phantom.BaseConnector):
         while True:
             try:
                 users = self._jira.search_users(
-                    user=username, startAt=start_index, maxResults=DEFAULT_MAX_RESULTS_PER_PAGE
+                    user=username,
+                    startAt=start_index,
+                    maxResults=consts.DEFAULT_MAX_RESULTS_PER_PAGE,
                 )
             except Exception as e:
                 self._set_jira_error(
@@ -1239,10 +1249,10 @@ class JiraConnector(phantom.BaseConnector):
             if limit and len(users_list) >= limit:
                 return users_list[:limit]
 
-            if len(users) < DEFAULT_MAX_RESULTS_PER_PAGE:
+            if len(users) < consts.DEFAULT_MAX_RESULTS_PER_PAGE:
                 break
 
-            start_index = start_index + DEFAULT_MAX_RESULTS_PER_PAGE
+            start_index = start_index + consts.DEFAULT_MAX_RESULTS_PER_PAGE
 
         return users_list
 
@@ -1254,7 +1264,7 @@ class JiraConnector(phantom.BaseConnector):
             {
                 "includeActive": True,
                 "includeInactive": False,
-                "maxResults": DEFAULT_MAX_RESULTS_PER_PAGE,
+                "maxResults": consts.DEFAULT_MAX_RESULTS_PER_PAGE,
                 "startAt": start_index,
                 "query": f'displayName="{display_name}"',
             }
@@ -1286,10 +1296,10 @@ class JiraConnector(phantom.BaseConnector):
             if limit and len(users_list) >= limit:
                 return users_list[:limit]
 
-            if len(users) < DEFAULT_MAX_RESULTS_PER_PAGE:
+            if len(users) < consts.DEFAULT_MAX_RESULTS_PER_PAGE:
                 break
 
-            start_index += DEFAULT_MAX_RESULTS_PER_PAGE
+            start_index += consts.DEFAULT_MAX_RESULTS_PER_PAGE
             param.update({"startAt": start_index})
 
         return users_list
@@ -1298,7 +1308,7 @@ class JiraConnector(phantom.BaseConnector):
         action_result = self.add_action_result(phantom.ActionResult(dict(param)))
 
         # Progress
-        self.save_progress(JIRA_USING_BASE_URL, base_url=self._base_url)
+        self.save_progress(consts.JIRA_USING_BASE_URL, base_url=self._base_url)
 
         # Connectivity
         self.save_progress(phantom.APP_PROG_CONNECTING_TO_ELLIPSES, self._host)
@@ -1308,15 +1318,15 @@ class JiraConnector(phantom.BaseConnector):
             return action_result.get_status()
 
         # get all the params for the search issue
-        username = param.get(JIRA_JSON_USERNAME)
-        display_name = param.get(JIRA_JSON_DISPLAY_NAME)
+        username = param.get(consts.JIRA_JSON_USERNAME)
+        display_name = param.get(consts.JIRA_JSON_DISPLAY_NAME)
 
         if (display_name and username) or (not display_name and not username):
-            return action_result.set_status(phantom.APP_ERROR, JIRA_SEARCH_USERS_ERROR)
+            return action_result.set_status(phantom.APP_ERROR, consts.JIRA_SEARCH_USERS_ERROR)
 
         start_index = 0
 
-        limit = param.get(JIRA_JSON_MAX_RESULTS, DEFAULT_MAX_VALUE)
+        limit = param.get(consts.JIRA_JSON_MAX_RESULTS, consts.DEFAULT_MAX_VALUE)
         limit = self._validate_integers(action_result, limit, "max_results action")
         if limit is None:
             return action_result.get_status()
@@ -1347,7 +1357,7 @@ class JiraConnector(phantom.BaseConnector):
             )
 
         summary = action_result.update_summary({})
-        summary[JIRA_TOTAL_USERS] = action_result.get_data_size()
+        summary[consts.JIRA_TOTAL_USERS] = action_result.get_data_size()
 
         return action_result.set_status(phantom.APP_SUCCESS)
 
@@ -1376,7 +1386,7 @@ class JiraConnector(phantom.BaseConnector):
         if not error_message:
             error_message = ""
 
-        if not ret_val and JIRA_ERROR_FETCH_CUSTOM_FIELDS not in error_message:
+        if not ret_val and consts.JIRA_ERROR_FETCH_CUSTOM_FIELDS not in error_message:
             return phantom.APP_ERROR
 
         if not self._add_update_fields(issue, update_fields, action_result):
@@ -1388,7 +1398,7 @@ class JiraConnector(phantom.BaseConnector):
         action_result = self.add_action_result(phantom.ActionResult(dict(param)))
 
         # Progress
-        self.save_progress(JIRA_USING_BASE_URL, base_url=self._base_url)
+        self.save_progress(consts.JIRA_USING_BASE_URL, base_url=self._base_url)
 
         # Connectivity
         self.save_progress(phantom.APP_PROG_CONNECTING_TO_ELLIPSES, self._host)
@@ -1397,13 +1407,13 @@ class JiraConnector(phantom.BaseConnector):
         if phantom.is_fail(self._create_jira_object(action_result)):
             return action_result.get_status()
 
-        issue_id = param[JIRA_JSON_ID]
+        issue_id = param[consts.JIRA_JSON_ID]
         if not self._is_valid_issue_key(issue_id):
             return action_result.set_status(
                 phantom.APP_ERROR, "Please provide a valid Jira issue key or numeric issue ID"
             )
 
-        body = param[JIRA_JSON_COMMENT]
+        body = param[consts.JIRA_JSON_COMMENT]
 
         try:
             issue = self._jira.issue(issue_id)
@@ -1431,7 +1441,7 @@ class JiraConnector(phantom.BaseConnector):
                 issue.update(fields=fields["fields"])
                 del fields["fields"]
             except Exception as e:
-                return self._set_jira_error(action_result, JIRA_ERROR_UPDATE_FAILED, e)
+                return self._set_jira_error(action_result, consts.JIRA_ERROR_UPDATE_FAILED, e)
 
         if "update" in fields:
             self.save_progress("Modifying the ticket with the 'update' dictionary")
@@ -1439,7 +1449,7 @@ class JiraConnector(phantom.BaseConnector):
                 issue.update(update=fields["update"])
                 del fields["update"]
             except Exception as e:
-                return self._set_jira_error(action_result, JIRA_ERROR_UPDATE_FAILED, e)
+                return self._set_jira_error(action_result, consts.JIRA_ERROR_UPDATE_FAILED, e)
 
         if fields:
             # There are still some keys present so update the issue some more
@@ -1447,7 +1457,7 @@ class JiraConnector(phantom.BaseConnector):
             try:
                 issue.update(fields)
             except Exception as e:
-                return self._set_jira_error(action_result, JIRA_ERROR_UPDATE_FAILED, e)
+                return self._set_jira_error(action_result, consts.JIRA_ERROR_UPDATE_FAILED, e)
 
         return phantom.APP_SUCCESS
 
@@ -1462,10 +1472,10 @@ class JiraConnector(phantom.BaseConnector):
             _, _, vault_meta = phantom_rules.vault_info(vault_id=vault_id)  # Vault IDs are unique
             if not vault_meta:
                 self.debug_print(f"Error while fetching meta information for vault ID: {vault_id}")
-                return JIRA_ERROR_FILE_NOT_IN_VAULT
+                return consts.JIRA_ERROR_FILE_NOT_IN_VAULT
 
         except Exception:
-            return JIRA_ERROR_FILE_NOT_IN_VAULT
+            return consts.JIRA_ERROR_FILE_NOT_IN_VAULT
 
         file_meta = None
         try:
@@ -1533,7 +1543,7 @@ class JiraConnector(phantom.BaseConnector):
             self.debug_print("Error while attaching")
 
             error_text = self._get_error_message_from_exception(e)
-            return JIRA_ERROR_ATTACH_FAILED.format(error_text)
+            return consts.JIRA_ERROR_ATTACH_FAILED.format(error_text)
 
         return ""
 
@@ -1547,13 +1557,13 @@ class JiraConnector(phantom.BaseConnector):
 
             # Extract basic issue information
             if is_dict:
-                data[JIRA_JSON_NAME] = issue.get("key")
-                data[JIRA_JSON_ID] = issue.get("id")
+                data[consts.JIRA_JSON_NAME] = issue.get("key")
+                data[consts.JIRA_JSON_ID] = issue.get("id")
                 data["fields"] = issue.get("fields")
                 fields = issue.get("fields", {})
             else:
-                data[JIRA_JSON_NAME] = issue.key
-                data[JIRA_JSON_ID] = issue.id
+                data[consts.JIRA_JSON_NAME] = issue.key
+                data[consts.JIRA_JSON_ID] = issue.id
                 issue_dict = issue.raw
                 data["fields"] = issue_dict.get("fields") if "fields" in issue_dict else None
                 fields = issue.fields
@@ -1566,7 +1576,7 @@ class JiraConnector(phantom.BaseConnector):
             )
 
         # Extract field values efficiently
-        for json_key, field_name, sub_field in FIELD_MAPPINGS:
+        for json_key, field_name, sub_field in consts.FIELD_MAPPINGS:
             try:
                 if is_dict:
                     field_value = fields.get(field_name, {})
@@ -1580,7 +1590,7 @@ class JiraConnector(phantom.BaseConnector):
                         data[json_key] = getattr(field_obj, sub_field) if sub_field else field_obj
             except Exception:
                 # Set default for resolution if it fails
-                if json_key == JIRA_JSON_RESOLUTION:
+                if json_key == consts.JIRA_JSON_RESOLUTION:
                     data[json_key] = "Unresolved"
 
         # Set default for resolution if it None
@@ -1601,7 +1611,7 @@ class JiraConnector(phantom.BaseConnector):
         try:
             issue = self._jira.issue(issue_id)
         except Exception as e:
-            return self._set_jira_error(action_result, JIRA_ERROR_GET_TICKET, e)
+            return self._set_jira_error(action_result, consts.JIRA_ERROR_GET_TICKET, e)
 
         return self._parse_issue_data_unified(issue, action_result)
 
@@ -1619,7 +1629,7 @@ class JiraConnector(phantom.BaseConnector):
         action_result = self.add_action_result(phantom.ActionResult(dict(param)))
 
         # Progress
-        self.save_progress(JIRA_USING_BASE_URL, base_url=self._base_url)
+        self.save_progress(consts.JIRA_USING_BASE_URL, base_url=self._base_url)
 
         # Connectivity
         self.save_progress(phantom.APP_PROG_CONNECTING_TO_ELLIPSES, self._host)
@@ -1628,7 +1638,7 @@ class JiraConnector(phantom.BaseConnector):
         if phantom.is_fail(self._create_jira_object(action_result)):
             return action_result.get_status()
 
-        issue_id = param[JIRA_JSON_ID]
+        issue_id = param[consts.JIRA_JSON_ID]
         if not self._is_valid_issue_key(issue_id):
             return action_result.set_status(
                 phantom.APP_ERROR, "Please provide a valid Jira issue key or numeric issue ID"
@@ -1642,7 +1652,7 @@ class JiraConnector(phantom.BaseConnector):
             if not error_message:
                 error_message = ""
 
-            if JIRA_ERROR_FETCH_CUSTOM_FIELDS not in error_message:
+            if consts.JIRA_ERROR_FETCH_CUSTOM_FIELDS not in error_message:
                 return action_result.get_status()
             else:
                 error_message = error_message
@@ -1723,7 +1733,8 @@ class JiraConnector(phantom.BaseConnector):
         if phantom.is_fail(ret_val):
             message = action_result.get_message()
             action_result.set_status(
-                phantom.APP_ERROR, f"{JIRA_ERROR_FETCH_CUSTOM_FIELDS}. Error message: {message}"
+                phantom.APP_ERROR,
+                f"{consts.JIRA_ERROR_FETCH_CUSTOM_FIELDS}. Error message: {message}",
             )
             return None
 
@@ -1774,47 +1785,47 @@ class JiraConnector(phantom.BaseConnector):
         artifact_cef = {}
 
         try:
-            artifact_cef[JIRA_JSON_UPDATED_AT] = issue.fields.updated
+            artifact_cef[consts.JIRA_JSON_UPDATED_AT] = issue.fields.updated
         except Exception:
             pass
 
         try:
-            artifact_cef[JIRA_JSON_PRIORITY] = issue.fields.priority.name
+            artifact_cef[consts.JIRA_JSON_PRIORITY] = issue.fields.priority.name
         except Exception:
             pass
 
         try:
-            artifact_cef[JIRA_JSON_RESOLUTION] = issue.fields.resolution.name
+            artifact_cef[consts.JIRA_JSON_RESOLUTION] = issue.fields.resolution.name
         except Exception:
-            artifact_cef[JIRA_JSON_RESOLUTION] = JIRA_JSON_UNRESOLVED
+            artifact_cef[consts.JIRA_JSON_RESOLUTION] = consts.JIRA_JSON_UNRESOLVED
 
         try:
-            artifact_cef[JIRA_JSON_STATUS] = issue.fields.status.name
-        except Exception:
-            pass
-
-        try:
-            artifact_cef[JIRA_JSON_REPORTER] = issue.fields.reporter.displayName
+            artifact_cef[consts.JIRA_JSON_STATUS] = issue.fields.status.name
         except Exception:
             pass
 
         try:
-            artifact_cef[JIRA_JSON_PROJECT_KEY] = issue.fields.project.key
+            artifact_cef[consts.JIRA_JSON_REPORTER] = issue.fields.reporter.displayName
         except Exception:
             pass
 
         try:
-            artifact_cef[JIRA_JSON_SUMMARY] = issue.fields.summary
+            artifact_cef[consts.JIRA_JSON_PROJECT_KEY] = issue.fields.project.key
         except Exception:
             pass
 
         try:
-            artifact_cef[JIRA_JSON_DESCRIPTION] = issue.fields.description
+            artifact_cef[consts.JIRA_JSON_SUMMARY] = issue.fields.summary
         except Exception:
             pass
 
         try:
-            artifact_cef[JIRA_JSON_ISSUE_TYPE] = issue.fields.issuetype.name
+            artifact_cef[consts.JIRA_JSON_DESCRIPTION] = issue.fields.description
+        except Exception:
+            pass
+
+        try:
+            artifact_cef[consts.JIRA_JSON_ISSUE_TYPE] = issue.fields.issuetype.name
         except Exception:
             pass
 
@@ -2030,7 +2041,7 @@ class JiraConnector(phantom.BaseConnector):
         # Prepare search parameters
         search_params = {
             "jql": jql_query,
-            "maxResults": DEFAULT_MAX_RESULTS_PER_PAGE,
+            "maxResults": consts.DEFAULT_MAX_RESULTS_PER_PAGE,
             "json_result": True,
         }
         if fields:
@@ -2102,7 +2113,7 @@ class JiraConnector(phantom.BaseConnector):
         current_start = start_index
 
         # Prepare search parameters
-        search_params = {"jql_str": jql_query, "maxResults": DEFAULT_MAX_RESULTS_PER_PAGE}
+        search_params = {"jql_str": jql_query, "maxResults": consts.DEFAULT_MAX_RESULTS_PER_PAGE}
         if fields:
             search_params["fields"] = "updated"
 
@@ -2132,10 +2143,10 @@ class JiraConnector(phantom.BaseConnector):
             issues_list.extend(issues)
 
             # Check if we've reached the end or got fewer results than requested
-            if len(issues) < DEFAULT_MAX_RESULTS_PER_PAGE:
+            if len(issues) < consts.DEFAULT_MAX_RESULTS_PER_PAGE:
                 break
 
-            current_start += DEFAULT_MAX_RESULTS_PER_PAGE
+            current_start += consts.DEFAULT_MAX_RESULTS_PER_PAGE
 
         return issues_list
 
@@ -2165,7 +2176,7 @@ class JiraConnector(phantom.BaseConnector):
         action_result = self.add_action_result(phantom.ActionResult(dict(param)))
 
         # Progress
-        self.save_progress(JIRA_USING_BASE_URL, base_url=self._base_url)
+        self.save_progress(consts.JIRA_USING_BASE_URL, base_url=self._base_url)
 
         # Connectivity
         self.save_progress(phantom.APP_PROG_CONNECTING_TO_ELLIPSES, self._host)
@@ -2174,20 +2185,20 @@ class JiraConnector(phantom.BaseConnector):
         if phantom.is_fail(self._create_jira_object(action_result)):
             return action_result.get_status()
 
-        from_issue = param[JIRA_JSON_FROM_ID]
-        to_issue = param[JIRA_JSON_TO_ID]
+        from_issue = param[consts.JIRA_JSON_FROM_ID]
+        to_issue = param[consts.JIRA_JSON_TO_ID]
         if not self._is_valid_issue_key(from_issue) or not self._is_valid_issue_key(to_issue):
             return action_result.set_status(
                 phantom.APP_ERROR,
                 "Please provide valid Jira issue keys or numeric issue IDs for both tickets",
             )
 
-        link_type = param[JIRA_JSON_LINK_TYPE]
+        link_type = param[consts.JIRA_JSON_LINK_TYPE]
 
-        comment_body = param.get(JIRA_JSON_COMMENT, "")
+        comment_body = param.get(consts.JIRA_JSON_COMMENT, "")
 
-        comment_vis_type = param.get(JIRA_JSON_COMMENT_VISIBILITY_TYPE)
-        comment_vis_value = param.get(JIRA_JSON_COMMENT_VISIBILITY)
+        comment_vis_type = param.get(consts.JIRA_JSON_COMMENT_VISIBILITY_TYPE)
+        comment_vis_value = param.get(consts.JIRA_JSON_COMMENT_VISIBILITY)
         comment = None
 
         try:
@@ -2219,24 +2230,24 @@ class JiraConnector(phantom.BaseConnector):
     def _handle_add_watcher(self, param):
         action_result = self.add_action_result(phantom.ActionResult(dict(param)))
 
-        self.save_progress(JIRA_USING_BASE_URL, base_url=self._base_url)
+        self.save_progress(consts.JIRA_USING_BASE_URL, base_url=self._base_url)
         self.save_progress(phantom.APP_PROG_CONNECTING_TO_ELLIPSES, self._host)
 
         # Create the jira object
         if phantom.is_fail(self._create_jira_object(action_result)):
             return action_result.get_status()
 
-        issue_id = param[JIRA_JSON_ISSUE_ID]
+        issue_id = param[consts.JIRA_JSON_ISSUE_ID]
         if not self._is_valid_issue_key(issue_id):
             return action_result.set_status(
                 phantom.APP_ERROR, "Please provide a valid Jira issue key or numeric issue ID"
             )
 
-        username = param.get(JIRA_JSON_WATCHER)
-        account_id = param.get(JIRA_JSON_USER_ACCOUNT_ID)
+        username = param.get(consts.JIRA_JSON_WATCHER)
+        account_id = param.get(consts.JIRA_JSON_USER_ACCOUNT_ID)
 
         if (account_id and username) or (not account_id and not username):
-            return action_result.set_status(phantom.APP_ERROR, JIRA_WATCHERS_ERROR)
+            return action_result.set_status(phantom.APP_ERROR, consts.JIRA_WATCHERS_ERROR)
 
         ret_val, watchers = self.get_watchers_list(
             action_result, issue_id, True if username else False
@@ -2290,7 +2301,7 @@ class JiraConnector(phantom.BaseConnector):
                 else:
                     watcher_list.append(watcher["accountId"])
         except KeyError:
-            return action_result.set_status(phantom.APP_ERROR, JIRA_WATCHERS_ERROR), None
+            return action_result.set_status(phantom.APP_ERROR, consts.JIRA_WATCHERS_ERROR), None
         except Exception as e:
             error_message = self._get_error_message_from_exception(e)
             error_text = f"Error occurred while fetching the watchers list. {error_message}"
@@ -2303,24 +2314,24 @@ class JiraConnector(phantom.BaseConnector):
     def _handle_remove_watcher(self, param):
         action_result = self.add_action_result(phantom.ActionResult(dict(param)))
 
-        self.save_progress(JIRA_USING_BASE_URL, base_url=self._base_url)
+        self.save_progress(consts.JIRA_USING_BASE_URL, base_url=self._base_url)
         self.save_progress(phantom.APP_PROG_CONNECTING_TO_ELLIPSES, self._host)
 
         # Create the jira object
         if phantom.is_fail(self._create_jira_object(action_result)):
             return action_result.get_status()
 
-        issue_id = param[JIRA_JSON_ISSUE_ID]
+        issue_id = param[consts.JIRA_JSON_ISSUE_ID]
         if not self._is_valid_issue_key(issue_id):
             return action_result.set_status(
                 phantom.APP_ERROR, "Please provide a valid Jira issue key or numeric issue ID"
             )
 
-        username = param.get(JIRA_JSON_WATCHER)
-        account_id = param.get(JIRA_JSON_USER_ACCOUNT_ID)
+        username = param.get(consts.JIRA_JSON_WATCHER)
+        account_id = param.get(consts.JIRA_JSON_USER_ACCOUNT_ID)
 
         if (account_id and username) or (not account_id and not username):
-            return action_result.set_status(phantom.APP_ERROR, JIRA_WATCHERS_ERROR)
+            return action_result.set_status(phantom.APP_ERROR, consts.JIRA_WATCHERS_ERROR)
 
         ret_val, watchers = self.get_watchers_list(
             action_result, issue_id, True if username else False
@@ -2394,7 +2405,7 @@ class JiraConnector(phantom.BaseConnector):
     def _handle_get_attachments(self, param):
         action_result = self.add_action_result(phantom.ActionResult(dict(param)))
 
-        self.save_progress(JIRA_USING_BASE_URL, base_url=self._base_url)
+        self.save_progress(consts.JIRA_USING_BASE_URL, base_url=self._base_url)
         self.save_progress(phantom.APP_PROG_CONNECTING_TO_ELLIPSES, self._host)
 
         # Create the jira object
@@ -2449,7 +2460,7 @@ class JiraConnector(phantom.BaseConnector):
 
                     if not self._is_safe_path(temp_vault_path, full_path):
                         return action_result.set_status(
-                            phantom.APP_ERROR, JIRA_ERROR_INVALID_FILE_PATH
+                            phantom.APP_ERROR, consts.JIRA_ERROR_INVALID_FILE_PATH
                         )
 
                     if extension_filter:
@@ -2704,7 +2715,7 @@ class JiraConnector(phantom.BaseConnector):
         action_result = self.add_action_result(phantom.ActionResult(dict(param)))
 
         # Progress
-        self.save_progress(JIRA_USING_BASE_URL, base_url=self._base_url)
+        self.save_progress(consts.JIRA_USING_BASE_URL, base_url=self._base_url)
 
         # Connectivity
         self.save_progress(phantom.APP_PROG_CONNECTING_TO_ELLIPSES, self._host)
@@ -2719,11 +2730,13 @@ class JiraConnector(phantom.BaseConnector):
         config = self.get_config()
 
         if not state:
-            self.debug_print(JIRA_ERROR_STATE_FILE_CORRUPT_ERROR)
-            self.save_progress(JIRA_ERROR_STATE_FILE_CORRUPT_ERROR)
+            self.debug_print(consts.JIRA_ERROR_STATE_FILE_CORRUPT_ERROR)
+            self.save_progress(consts.JIRA_ERROR_STATE_FILE_CORRUPT_ERROR)
             state = {"app_version": self.get_app_json().get("app_version")}
             self.save_state(state)
-            return action_result.set_status(phantom.APP_ERROR, JIRA_ERROR_STATE_FILE_CORRUPT_ERROR)
+            return action_result.set_status(
+                phantom.APP_ERROR, consts.JIRA_ERROR_STATE_FILE_CORRUPT_ERROR
+            )
 
         # Get time from last poll, save now as time for this poll
         last_time = state.get("last_time", 0)
@@ -2753,7 +2766,7 @@ class JiraConnector(phantom.BaseConnector):
 
             timez = pytz.timezone(self._timezone)
             ts_dt_jira_ui_tzinfo = ts_dt_local_tzinfo.astimezone(timez)
-            last_time_str = ts_dt_jira_ui_tzinfo.strftime(JIRA_TIME_FORMAT)
+            last_time_str = ts_dt_jira_ui_tzinfo.strftime(consts.JIRA_TIME_FORMAT)
 
         except Exception:
             return action_result.set_status(
@@ -2765,14 +2778,14 @@ class JiraConnector(phantom.BaseConnector):
         query = ""
 
         try:
-            project_key = config.get(JIRA_JSON_PROJECT_KEY, "")
+            project_key = config.get(consts.JIRA_JSON_PROJECT_KEY, "")
         except Exception:
             return action_result.set_status(phantom.APP_ERROR, "Please provide a valid project key")
 
         if project_key:
             query = f"project={project_key}"
 
-        action_query = config.get(JIRA_JSON_QUERY, "")
+        action_query = config.get(consts.JIRA_JSON_QUERY, "")
 
         if len(action_query) > 0:
             query = "{}{}{}".format(query, " and " if query else "", action_query)
@@ -2785,7 +2798,7 @@ class JiraConnector(phantom.BaseConnector):
         elif state.get("first_run", True):
             max_tickets = config.get("first_run_max_tickets")
             if max_tickets is None:
-                max_tickets = DEFAULT_MAX_VALUE
+                max_tickets = consts.DEFAULT_MAX_VALUE
             max_tickets = self._validate_integers(
                 action_result, max_tickets, "first_run_max_tickets config"
             )
@@ -2796,7 +2809,7 @@ class JiraConnector(phantom.BaseConnector):
         else:
             max_tickets = config.get("max_tickets")
             if max_tickets is None:
-                max_tickets = DEFAULT_SCHEDULED_INTERVAL_INGESTION_COUNT
+                max_tickets = consts.DEFAULT_SCHEDULED_INTERVAL_INGESTION_COUNT
             max_tickets = self._validate_integers(action_result, max_tickets, "max_tickets config")
             if max_tickets is None:
                 return action_result.get_status()
@@ -2843,7 +2856,7 @@ class JiraConnector(phantom.BaseConnector):
                 failed += 1
 
         if failed:
-            return action_result.set_status(phantom.APP_ERROR, JIRA_ERROR_FAILED)
+            return action_result.set_status(phantom.APP_ERROR, consts.JIRA_ERROR_FAILED)
 
         if not self.is_poll_now() and issues:
             last_fetched_issue_key = (
@@ -2890,19 +2903,20 @@ class JiraConnector(phantom.BaseConnector):
                     if parameter < 0:
                         action_result.set_status(
                             phantom.APP_ERROR,
-                            JIRA_LIMIT_VALIDATION_ALLOW_ZERO_MESSAGE.format(parameter=key),
+                            consts.JIRA_LIMIT_VALIDATION_ALLOW_ZERO_MESSAGE.format(parameter=key),
                         )
                         return None
                 else:
                     action_result.set_status(
-                        phantom.APP_ERROR, JIRA_LIMIT_VALIDATION_MESSAGE.format(parameter=key)
+                        phantom.APP_ERROR,
+                        consts.JIRA_LIMIT_VALIDATION_MESSAGE.format(parameter=key),
                     )
                     return None
         except Exception:
             error_text = (
-                JIRA_LIMIT_VALIDATION_ALLOW_ZERO_MESSAGE.format(parameter=key)
+                consts.JIRA_LIMIT_VALIDATION_ALLOW_ZERO_MESSAGE.format(parameter=key)
                 if allow_zero
-                else JIRA_LIMIT_VALIDATION_MESSAGE.format(parameter=key)
+                else consts.JIRA_LIMIT_VALIDATION_MESSAGE.format(parameter=key)
             )
             action_result.set_status(phantom.APP_ERROR, error_text)
             return None
@@ -2983,7 +2997,7 @@ if __name__ == "__main__":
             r = requests.get(
                 phantom.BaseConnector._get_phantom_base_url() + "login",
                 verify=verify,
-                timeout=JIRA_DEFAULT_TIMEOUT,
+                timeout=consts.JIRA_DEFAULT_TIMEOUT,
             )
             csrftoken = r.cookies["csrftoken"]
 
@@ -3002,7 +3016,7 @@ if __name__ == "__main__":
                 verify=verify,
                 data=data,
                 headers=headers,
-                timeout=JIRA_DEFAULT_TIMEOUT,
+                timeout=consts.JIRA_DEFAULT_TIMEOUT,
             )
             session_id = r2.cookies["sessionid"]
         except Exception as e:
