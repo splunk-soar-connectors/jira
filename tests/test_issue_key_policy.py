@@ -62,11 +62,11 @@ class IssueKeyPolicyTests(unittest.TestCase):
 
         for value in ("PROJ-1", "abc_2-99", "10001"):
             with self.subTest(valid=value):
-                self.assertTrue(is_valid(value))
+                assert is_valid(value)
 
         for value in (".", "..", "../group/member", "PROJ-1?x", "PROJ-1#x", "%2e%2e", "0", ""):
             with self.subTest(invalid=value):
-                self.assertFalse(is_valid(value))
+                assert not (is_valid(value))
 
 
 if __name__ == "__main__":
