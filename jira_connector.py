@@ -33,8 +33,8 @@ from dateutil.parser import parse
 from phantom.vault import Vault
 from phantom_common import paths
 
-from jira.client import JIRA
 import jira_consts as consts
+from jira.client import JIRA
 
 
 def timeout_handler(signum, frame):
