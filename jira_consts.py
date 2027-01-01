@@ -1,4 +1,4 @@
-# File: jira_consts.py
+# This source file is jira_consts.py.
 #
 # Copyright (c) 2016-2026 Splunk Inc.
 #

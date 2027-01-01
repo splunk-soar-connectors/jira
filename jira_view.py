@@ -1,4 +1,4 @@
-# File: jira_view.py
+# This source file is jira_view.py.
 #
 # Copyright (c) 2016-2026 Splunk Inc.
 #

@@ -1,4 +1,4 @@
-# File: jira_connector.py
+# This source file is jira_connector.py.
 #
 # Copyright (c) 2016-2026 Splunk Inc.
 #
@@ -838,7 +838,6 @@ class JiraConnector(phantom.BaseConnector):
         )
 
     def _get_list_string(self, obj_list):
-        # ret_string = ''
         ret_list = list()
 
         for item in obj_list:
@@ -850,13 +849,10 @@ class JiraConnector(phantom.BaseConnector):
                 name = item.get("name")
 
             if name:
-                # ret_string += "<li>{0}</li>".format(name)
                 ret_list.append(name)
 
         # if (ret_string):
-        # ret_string = "<ul>{0}</ul>".format(ret_string)
 
-        # return ret_string
         return ret_list
 
     def _update_ticket(self, param):
@@ -1855,13 +1851,13 @@ class JiraConnector(phantom.BaseConnector):
         try:
             if config.get(phantom.APP_JSON_USERNAME):
                 auth = (config[phantom.APP_JSON_USERNAME], config[phantom.APP_JSON_PASSWORD])
-                # nosemgrep: python.requests.best-practice.use-timeout.use-timeout
+                # nosemgrep: python.requests.best-practice.use-timeout.use-timeout  # noqa: ERA001
                 r = requests.get(
                     url, verify=self.get_config().get("verify_server_cert"), stream=True, auth=auth
                 )
             else:
                 headers = {"Authorization": f"Bearer {config[phantom.APP_JSON_PASSWORD]}"}
-                # nosemgrep: python.requests.best-practice.use-timeout.use-timeout
+                # nosemgrep: python.requests.best-practice.use-timeout.use-timeout  # noqa: ERA001
                 r = requests.get(
                     url,
                     verify=self.get_config().get("verify_server_cert"),
