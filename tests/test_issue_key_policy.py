@@ -44,10 +44,10 @@ class IssueKeyPolicyTests(unittest.TestCase):
             if isinstance(node, ast.FunctionDef) and node.name in VALIDATED_HANDLERS
         }
 
-        self.assertEqual(set(methods), VALIDATED_HANDLERS)
+        assert set(methods) == VALIDATED_HANDLERS
         for name, source in methods.items():
             with self.subTest(handler=name):
-                self.assertIn("_is_valid_issue_key", source)
+                assert "_is_valid_issue_key" in source
 
     def test_validator_accepts_only_issue_keys_and_numeric_ids(self):
         validator = next(
@@ -66,7 +66,7 @@ class IssueKeyPolicyTests(unittest.TestCase):
 
         for value in (".", "..", "../group/member", "PROJ-1?x", "PROJ-1#x", "%2e%2e", "0", ""):
             with self.subTest(invalid=value):
-                assert not (is_valid(value))
+                assert not is_valid(value)
 
 
 if __name__ == "__main__":
